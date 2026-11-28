@@ -101,7 +101,7 @@ final class PluginBootstrapTest extends TestCase
         self::assertSame('sympress/demo', $composer['name']);
         self::assertSame('project', $composer['type']);
         self::assertArrayNotHasKey('sympress/demo-base-mu-plugins', $composer['require']);
-        self::assertSame('^1.0.3', $composer['require']['sympress/asset-compiler']);
+        self::assertSame('^1.0.8', $composer['require']['sympress/asset-compiler']);
         self::assertTrue($composer['config']['allow-plugins']['sympress/asset-compiler']);
         self::assertArrayNotHasKey('sympress.asset-compiler', $composer['extra']);
 
@@ -113,7 +113,7 @@ final class PluginBootstrapTest extends TestCase
         self::assertTrue($assetCompiler['packages']['sympress/demo-plugin']);
         self::assertTrue($assetCompiler['packages']['sympress/theme-starter']);
         self::assertSame('^1.1.4', $composer['require']['sympress/theme-starter']);
-        self::assertSame('^1.2.3', $composer['require']['sympress/twig-bundle']);
+        self::assertSame('^1.3.3', $composer['require']['sympress/twig-bundle']);
         self::assertArrayNotHasKey('wpackagist-theme/twentytwentyfive', $composer['require']);
         self::assertArrayNotHasKey('compile-assets', $composer['scripts']);
         self::assertContains(
