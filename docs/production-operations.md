@@ -41,8 +41,7 @@ to inspect the active release's actual WordPress configuration, database and bui
 ID. It requires a healthy response with the exact current build ID and rejects
 malformed, oversized and stale reports. No public REST endpoint or private package
 is required. Test the canonical HTTPS site separately after deploying.
-The Demo recipe runs Symfony cache warmup, including Twig templates, under the
-deploy identity before sealing the release cache for read-only FPM access.
+The Demo recipe warms Symfony and Twig templates as the PHP-FPM user before promotion.
 Production Twig configuration registers the required Starter theme and WordPress
 template paths with Symfony's warmer, including templates outside bundle defaults.
 Supply independently verified `SSH_KNOWN_HOSTS`; dependency install credentials
@@ -118,23 +117,27 @@ builds on production. Failed pre-switch checks leave the current release active;
 before acquiring the lock preserves any existing deployment lock. The database
 is not automatically migrated or rolled back.
 
+Leave `APP_CACHE_DIR` and `APP_BUILD_DIR` unset in the site and PHP-FPM pool. The recipe verifies the selected cache and build directory through the pool socket before promotion and after the FPM reload. If the reloaded pool selects a different directory, the recipe restores the previous release when one exists.
+
 The deploy identity owns release files. The permission step assigns the selected
 PHP group, makes directories 0750 and code/config 0640 (executables 0750), makes
 the shared uploads/logs entries it owns 2770/0660 (files written by PHP-FPM keep
 their owner and inherit the group from the setgid directories), then runs Doctor
 as the selected PHP identity.
-Grant the deploy user passwordless sudo for the Doctor command after provisioning
-release permissions. This example uses sudo 1.9.10 or newer and matches one
+Each release keeps a mode-0700 kernel cache in `var/cache/<stage>/kernel`, owned by the PHP-FPM user. Rollback reuses the previous cache. Retention empties only caches in releases selected for retirement.
+Grant the deploy user the following passwordless commands as the PHP identity. This example uses sudo 1.9.10 or newer and matches one
 release directory name. Substitute the configured deploy user, PHP user, PHP
 binary and release path when they differ from these example values.
 
 ```sudoers
 deploy ALL=(www-data) NOPASSWD: /usr/bin/php ^/srv/sympress/releases/[A-Za-z0-9][A-Za-z0-9._-]*/vendor/bin/runtime doctor --production --database-health --php-user=www-data --json --no-interaction$
+deploy ALL=(www-data) NOPASSWD: /usr/bin/mkdir ^-m 0700 /srv/sympress/releases/[A-Za-z0-9][A-Za-z0-9._-]*/var/cache/(production|staging)/kernel$
+deploy ALL=(www-data) NOPASSWD: /usr/bin/php ^/srv/sympress/releases/[A-Za-z0-9][A-Za-z0-9._-]*/bin/console cache\:warmup --no-interaction$
+deploy ALL=(www-data) NOPASSWD: /usr/bin/find ^/srv/sympress/releases/[A-Za-z0-9][A-Za-z0-9._-]*/var/cache/(production|staging)/kernel -xdev -depth -mindepth 1 -delete$
 ```
 
 PHP-FPM receives read/execute access to
-code/config and write access only to uploads/logs/runtime cache as required. Warm
-and seal release-specific compiled kernel caches where supported; use Runtime's
+code/config and write access only to uploads/logs/runtime cache as required. Use Runtime's
 `--php-user=www-data --webroot=.../public` doctor to verify that identity after
 permission provisioning. Never make the project root the HTTP docroot.
 
