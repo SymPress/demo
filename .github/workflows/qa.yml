@@ -15,7 +15,7 @@ permissions:
 jobs:
   website-ci:
     name: Website CI
-    uses: sympress/workflows/.github/workflows/composer-validate.yml@98bb72150079a555ec9b08db3b2ccb721a44874c # v2.0.3
+    uses: sympress/workflows/.github/workflows/composer-validate.yml@fb3cb95801bd4b9baf4e6efae4278f0237be0935 # v2.0.4
     with:
       php_version: '8.5'
       php_extensions: curl, dom, json, libxml, zip
